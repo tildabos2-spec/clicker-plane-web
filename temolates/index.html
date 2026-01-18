@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>✈️ Военные Самолёты WEB</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f0f8ff; margin: 0; padding: 20px; }
+        .header { background: #1a2530; color: gold; padding: 15px; border-radius: 10px; margin-bottom: 20px; text-align: center; }
+        .stats { display: flex; justify-content: space-around; margin: 15px 0; }
+        .stat { background: white; padding: 10px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .click-btn { 
+            background: #e74c3c; color: white; border: none; padding: 20px 40px; 
+            font-size: 24px; border-radius: 15px; cursor: pointer; margin: 20px 0;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+        .click-btn:hover { background: #c0392b; }
+        .section { background: white; padding: 15px; border-radius: 10px; margin: 15px 0; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .item { display: flex; justify-content: space-between; align-items: center; padding: 10px; margin: 5px 0; border-bottom: 1px solid #eee; }
+        .buy-btn { background: #3498db; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+        .buy-btn:disabled { background: #95a5a6; cursor: not-allowed; }
+        .purchased { background: #2ecc71 !important; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>✈️ Военные Самолёты WEB</h1>
+        <div id="money">Деньги: $0</div>
+    </div>
+
+    <div class="stats">
+        <div class="stat">Клик: <span id="click-power">1</span></div>
+        <div class="stat">Доход: <span id="passive-income">0</span>$/сек</div>
+    </div>
+
+    <button class="click-btn" onclick="clickAircraft()">✈️ КЛИКНИ НА САМОЛЁТ!</button>
+
+    <div class="section">
+        <h3>✈️ Самолёты</h3>
+        <div id="aircrafts"></div>
+    </div>
+
+    <div class="section">
+        <h3>🛒 Улучшения</h3>
+        <div id="upgrades"></div>
+    </div>
+
+    <script>
+        let gameData = {
+            money: 0,
+            click_power: 1,
+            passive_income: 0,
+            aircrafts: {},
+            upgrades: []
+        };
+
+        // Загрузка игры
+        async function loadGame() {
+            const response = await fetch('/api/game');
+            gameData = await response.json();
+            updateUI();
+        }
+
+        // Клик
+        async function clickAircraft() {
+            await fetch('/api/click', { method: 'POST' });
+            await loadGame();
+        }
+
+        // Покупка самолёта
+        async function buyAircraft(id) {
+            await fetch('/api/buy_aircraft', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ aircraft_id: id })
+            });
+            await loadGame();
+        }
+
+        // Покупка улучшения
+        async function buyUpgrade(id) {
+            await fetch('/api/buy_upgrade', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ upgrade_id: id })
+            });
+            await loadGame();
+        }
+
+        // Обновление интерфейса
+        function updateUI() {
+            document.getElementById('money').textContent = `Деньги: $${gameData.money.toLocaleString()}`;
+            document.getElementById('click-power').textContent = gameData.click_power;
+            document.getElementById('passive-income').textContent = gameData.passive_income;
+
+            // Самолёты
+            const aircraftsDiv = document.getElementById('aircrafts');
+            aircraftsDiv.innerHTML = '';
+            const aircrafts = {
+                "f22": {"name": "F-22 Raptor", "emoji": "✈️", "cost": 50, "income": 1, "desc": "США, стелс-истребитель"},
+                "su57": {"name": "Су-57", "emoji": "🛩️", "cost": 100, "income": 2, "desc": "Россия, пятого поколения"},
+                "b2": {"name": "B-2 Spirit", "emoji": "🛫", "cost": 500, "income": 10, "desc": "США, стелс-бомбардировщик"},
+                "rafale": {"name": "Dassault Rafale", "emoji": "✈️", "cost": 300, "income": 6, "desc": "Франция, многоцелевой"},
+                "typhoon": {"name": "Eurofighter Typhoon", "emoji": "✈️", "cost": 400, "income": 8, "desc": "Европа, сверхманёвренный"},
+                "j20": {"name": "Chengdu J-20", "emoji": "✈️", "cost": 600, "income": 12, "desc": "Китай, стелс-истребитель"},
+                "f35": {"name": "F-35 Lightning II", "emoji": "✈️", "cost": 700, "income": 15, "desc": "США, многофункциональный"},
+                "tu160": {"name": "Ту-160", "emoji": "✈️", "cost": 1000, "income": 25, "desc": "Россия, стратегический бомбардировщик"},
+                "a10": {"name": "A-10 Thunderbolt II", "emoji": "✈️", "cost": 800, "income": 20, "desc": "США, штурмовик 'Вархог'"},
+                "sr71": {"name": "SR-71 Blackbird", "emoji": "🛸", "cost": 5000, "income": 100, "desc": "США, самый быстрый разведчик"}
+            };
+            for (const [id, aircraft] of Object.entries(aircrafts)) {
+                const owned = gameData.aircrafts[id] || 0;
+                const div = document.createElement('div');
+                div.className = 'item';
+                div.innerHTML = `
+                    <div>
+                        <strong>${aircraft.emoji} ${aircraft.name}</strong><br>
+                        <small>${aircraft.desc}</small><br>
+                        <small>Доход: $${aircraft.income}/сек | Владеешь: ${owned}</small>
+                    </div>
+                    <button class="buy-btn" onclick="buyAircraft('${id}')" 
+                            ${gameData.money < aircraft.cost ? 'disabled' : ''}>
+                        Купить за $${aircraft.cost}
+                    </button>
+                `;
+                aircraftsDiv.appendChild(div);
+            }
+
+            // Улучшения
+            const upgradesDiv = document.getElementById('upgrades');
+            upgradesDiv.innerHTML = '';
+            const upgrades = {
+                "click_1": {"name": "Улучшенные двигатели", "cost": 100, "desc": "+1 к клику"},
+                "click_2": {"name": "Турбореактивные", "cost": 500, "desc": "+5 к клику"},
+                "auto_1": {"name": "Дрон-разведчик", "cost": 200, "desc": "+1$/сек"},
+                "auto_2": {"name": "Эскадрилья", "cost": 1000, "desc": "+5$/сек"},
+                "mult_1": {"name": "Ракеты «Воздух-Воздух»", "cost": 300, "desc": "x2 к клику"}
+            };
+            for (const [id, upgrade] of Object.entries(upgrades)) {
+                const purchased = gameData.upgrades.includes(id);
+                const div = document.createElement('div');
+                div.className = 'item';
+                if (purchased) div.style.backgroundColor = '#d4edda';
+                div.innerHTML = `
+                    <div>
+                        <strong>${upgrade.name}</strong><br>
+                        <small>${upgrade.desc}</small>
+                    </div>
+                    <button class="buy-btn" onclick="buyUpgrade('${id}')" 
+                            ${purchased || gameData.money < upgrade.cost ? 'disabled' : ''}>
+                        ${purchased ? 'Куплено' : '$' + upgrade.cost}
+                    </button>
+                `;
+                upgradesDiv.appendChild(div);
+            }
+        }
+
+        // Автообновление пассивного дохода
+        setInterval(async () => {
+            if (gameData.passive_income > 0) {
+                gameData.money += gameData.passive_income;
+                document.getElementById('money').textContent = `Деньги: $${gameData.money.toLocaleString()}`;
+                // Сохраняем каждые 10 секунд
+                if (Math.random() < 0.1) {
+                    await fetch('/api/game', { method: 'GET' });
+                }
+            }
+        }, 1000);
+
+        // Запуск
+        loadGame();
+    </script>
+</body>
+</html>
